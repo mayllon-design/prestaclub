@@ -94,15 +94,18 @@ type TarjetaProps = {
   opcionesGrandes?: boolean;
   cta: { texto: string; href: string };
   variante: "dorada" | "azul";
+  // En móvil solo se ve la tarjeta de la pestaña elegida; en escritorio siempre se ven las dos.
+  ocultaEnMovil?: boolean;
+  id?: string;
 };
 
-const Tarjeta = ({ numero, etiqueta, titulo, resumen, foto, altFoto, opciones, extras, categoria, destacado, opcionesGrandes, cta, variante }: TarjetaProps) => {
+const Tarjeta = ({ numero, etiqueta, titulo, resumen, foto, altFoto, opciones, extras, categoria, destacado, opcionesGrandes, cta, variante, ocultaEnMovil, id }: TarjetaProps) => {
   // En móvil la lista se puede plegar; en escritorio siempre está visible.
   const [abierta, setAbierta] = useState(true);
   const dorada = variante === "dorada";
 
   return (
-    <div className={`bg-white rounded-[20px] md:rounded-3xl overflow-hidden shadow-[0_24px_60px_rgba(13,22,63,0.16)] flex flex-col border-t-[6px] ${dorada ? "border-[#F9B826]" : "border-[#1D2B6C]"}`}>
+    <div id={id} className={`${ocultaEnMovil ? "hidden md:flex" : "flex"} bg-white rounded-[20px] md:rounded-3xl overflow-hidden shadow-[0_24px_60px_rgba(13,22,63,0.16)] flex-col border-t-[6px] ${dorada ? "border-[#F9B826]" : "border-[#1D2B6C]"}`}>
       <button
         type="button"
         onClick={() => setAbierta(!abierta)}
@@ -325,7 +328,14 @@ const BloqueMarca = () => (
   </section>
 );
 
+const PESTANAS = [
+  { id: "personas", label: "Persona / Pyme" },
+  { id: "empresas", label: "Empresa RUC 20" },
+] as const;
+
 const PortadaV2Page = () => {
+  const [pestana, setPestana] = useState<"personas" | "empresas">("personas");
+
   return (
     <Layout>
       <section className="relative bg-[#F3F5F9] overflow-hidden">
@@ -345,7 +355,31 @@ const PortadaV2Page = () => {
           </p>
         </div>
 
-        <div className="relative max-w-[1200px] mx-auto grid md:grid-cols-2 gap-3.5 md:gap-12 px-4 md:px-10 pt-5 md:pt-[30px] items-stretch">
+        {/* Solo móvil: pestañas para ver un producto a la vez sin hacer scroll. */}
+        <div className="relative md:hidden px-4 pt-5">
+          <div role="tablist" aria-label="Tipo de cliente" className="grid grid-cols-2 gap-1 p-1 rounded-full bg-white shadow-[0_10px_30px_rgba(13,22,63,0.25)]">
+            {PESTANAS.map((t) => {
+              const activa = pestana === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={activa}
+                  aria-controls={`tarjeta-${t.id}`}
+                  onClick={() => setPestana(t.id)}
+                  className={`h-11 rounded-full text-[13px] font-extrabold transition-colors ${
+                    activa ? "bg-[#1D2B6C] text-white shadow-[0_6px_16px_rgba(29,43,108,0.35)]" : "text-[#1D2B6C]"
+                  }`}
+                >
+                  {t.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="relative max-w-[1200px] mx-auto grid md:grid-cols-2 gap-3.5 md:gap-12 px-4 md:px-10 pt-4 md:pt-[30px] items-stretch">
           <Tarjeta
             numero="01"
             etiqueta="Personas y Pymes"
@@ -358,6 +392,8 @@ const PortadaV2Page = () => {
             extras={otrasSoluciones}
             cta={{ texto: "Ver financiamiento para personas y pymes", href: "/financiamiento-con-garantia-hipotecaria" }}
             variante="dorada"
+            ocultaEnMovil={pestana !== "personas"}
+            id="tarjeta-personas"
           />
           <Tarjeta
             numero="02"
@@ -371,6 +407,8 @@ const PortadaV2Page = () => {
             opcionesGrandes={ESTILO_EMPRESAS === "grandes"}
             cta={{ texto: "Ver financiamiento para empresas", href: "/prestamos-con-garantia-hipotecaria-para-empresas" }}
             variante="azul"
+            ocultaEnMovil={pestana !== "empresas"}
+            id="tarjeta-empresas"
           />
         </div>
 
