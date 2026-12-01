@@ -415,7 +415,7 @@ const PortadaV2Page = () => {
         <div className="relative grid grid-cols-2 gap-y-8 gap-x-4 md:flex md:justify-center md:gap-20 px-6 md:px-16 pt-14 pb-16 md:pt-20 md:pb-24">
           {cifras.map((c) => (
             <div key={c.valor} className="text-center">
-              <div className="text-[32px] md:text-5xl font-extrabold text-[#1D2B6C] leading-none">{c.valor}</div>
+              <div className="text-[28px] md:text-5xl font-extrabold text-[#1D2B6C] leading-none whitespace-nowrap">{c.valor}</div>
               <div className="mt-2 text-sm md:text-base text-[#6B7390]">
                 {c.texto}
               </div>
