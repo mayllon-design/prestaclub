@@ -19,7 +19,18 @@ import { useRouter } from "next/navigation";
 
 
 import { openWhatsApp } from "@/shared/lib/whatsapp";
-const WizardHipotecario = ({ buyerType, onComplete }: { buyerType: string; onComplete: (data: WizardData) => void }) => {
+
+// Monto por debajo del mínimo: se muestra el aviso y el wizard no deja avanzar.
+const MONTO_MINIMO_NO_VALIDO = "Menos de S/ 10 mil";
+
+// Valor mínimo del rango en soles, para medición: "S/ 50 mil - S/ 150 mil" -> 50000,
+// "Más de S/ 500 mil" -> 500000.
+const montoMinimoDelRango = (rango: string): number | undefined => {
+  const m = rango.match(/S\/\s*(\d+)\s*mil/);
+  return m ? Number(m[1]) * 1000 : undefined;
+};
+
+const WizardHipotecario =({ buyerType, onComplete }: { buyerType: string; onComplete: (data: WizardData) => void }) => {
   const [step, setStep] = useState(0);
   const [data, setData] = useState<WizardData>({
     nombre: "", celular: "", email: "", tipoPersona: "", montoAprox: "",
@@ -35,7 +46,7 @@ const WizardHipotecario = ({ buyerType, onComplete }: { buyerType: string; onCom
 
   const canNext = () => {
     if (step === 0) return data.nombre && data.celular;
-    if (step === 1) return data.tipoPersona && data.montoAprox;
+    if (step === 1) return data.tipoPersona && data.montoAprox && data.montoAprox !== MONTO_MINIMO_NO_VALIDO;
     if (step === 2) return data.ubicacionInmueble && data.ubicacionInmueble !== "Provincia" && data.tipoInmueble && data.situacionRegistral;
     if (step === 3) return data.privacidad;
     return false;
@@ -89,11 +100,28 @@ const WizardHipotecario = ({ buyerType, onComplete }: { buyerType: string; onCom
           <div>
             <label className="block text-sm font-semibold text-foreground mb-2">Monto aproximado *</label>
             <div className="grid grid-cols-2 gap-3">
-              {["S/ 50 mil - S/ 150 mil", "S/ 150 mil - S/ 300 mil", "S/ 300 mil - S/ 500 mil", "Más de S/ 500 mil"].map(opt => (
-                <button key={opt} onClick={() => update("montoAprox", opt)} className={`p-3 rounded-xl border-2 text-sm font-semibold transition-all ${data.montoAprox === opt ? "border-primary bg-primary/5 text-primary" : "border-border text-muted-foreground hover:border-primary/50"}`}>{opt}</button>
+              {[MONTO_MINIMO_NO_VALIDO, "S/ 10 mil - S/ 50 mil", "S/ 50 mil - S/ 150 mil", "S/ 150 mil - S/ 300 mil", "S/ 300 mil - S/ 500 mil", "Más de S/ 500 mil"].map(opt => (
+                <button key={opt} onClick={() => update("montoAprox", opt)} className={`p-3 rounded-xl border-2 text-sm font-semibold transition-all ${data.montoAprox === opt ? "border-primary bg-primary/5 text-primary" : "border-border text-muted-foreground hover:border-primary/50"}`}>
+                  {/* En móvil el rango solo se parte en el guion, nunca dentro de "S/ 150 mil". */}
+                  {opt.replace(/S\/ (\d+) mil/g, "S/ $1 mil")}
+                </button>
               ))}
             </div>
           </div>
+          {data.montoAprox === MONTO_MINIMO_NO_VALIDO && (
+            <div className="p-6 rounded-2xl bg-red-50 dark:bg-red-900/10 border border-red-200 dark:border-red-900/20 text-center animate-in fade-in zoom-in-95 duration-300">
+              <div className="h-12 w-12 bg-red-100 dark:bg-red-900/20 rounded-full flex items-center justify-center mx-auto mb-4">
+                <Ban className="h-6 w-6 text-red-600" />
+              </div>
+              <h4 className="text-lg font-bold text-foreground">Lo sentimos</h4>
+              <p className="text-sm text-muted-foreground mt-2 font-body">
+                No otorgamos <strong>préstamos personales</strong> ni préstamos <strong>menores a S/ 10,000</strong>.
+              </p>
+              <Button variant="outline" size="sm" className="mt-4 rounded-xl" asChild>
+                <Link href="/nosotros">Conoce más aquí</Link>
+              </Button>
+            </div>
+          )}
         </div>
       )}
 
@@ -232,7 +260,7 @@ const BuyerPage = ({ title, subtitle, heroDescription, problems, solution, buyer
       button_location: "hipotecario_wizard",
       lead_tipo: "formulario",
       destino: data.usoDelCapital,
-      monto: data.montoAprox,
+      monto: montoMinimoDelRango(data.montoAprox),
       ubicacion: data.ubicacionInmueble,
     });
 
